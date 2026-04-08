@@ -1,5 +1,19 @@
+import json
+import os
+import time as time_mod
+from pathlib import Path
+
+import pytest
+
 from solver import generate_possible_lines, solve_line, solve_picross
 from tests.helpers import check_solution
+
+FIXTURES_DIR = Path(__file__).parent / "fixtures"
+
+
+def load_fixture(name: str) -> dict:
+    with open(FIXTURES_DIR / name) as f:
+        return json.load(f)
 
 
 def test_generate_simple():
@@ -140,3 +154,49 @@ def test_solve_picross_timeout():
     result = solve_picross(row_clues, col_clues, timeout=1.0, time_fn=fake_time)
     assert result is not None
     assert result.status == "timeout"
+
+
+# --- パフォーマンス acceptance テスト ---
+
+
+def test_solve_picross_10x10():
+    """10x10 のピクロスが1秒以内に解けることを確認"""
+    data = load_fixture("puzzle_10x10.json")
+    start = time_mod.time()
+    result = solve_picross(data["row_clues"], data["col_clues"])
+    elapsed = time_mod.time() - start
+    assert result.status == "solved"
+    assert check_solution(result.grid, data["row_clues"], data["col_clues"])
+    assert elapsed < 1.0, f"10x10 took {elapsed:.2f}s, expected < 1s"
+
+
+def test_solve_picross_20x20():
+    """20x20 のピクロスが10秒以内に解けることを確認"""
+    fixture_path = FIXTURES_DIR / "puzzle_20x20.json"
+    if not fixture_path.exists():
+        if os.environ.get("REQUIRE_FIXTURES"):
+            pytest.fail("fixture required but not found: puzzle_20x20.json")
+        pytest.skip("fixture not found: puzzle_20x20.json")
+    data = load_fixture("puzzle_20x20.json")
+    start = time_mod.time()
+    result = solve_picross(data["row_clues"], data["col_clues"], timeout=10.0)
+    elapsed = time_mod.time() - start
+    assert result.status == "solved", f"status={result.status}, elapsed={elapsed:.2f}s"
+    assert check_solution(result.grid, data["row_clues"], data["col_clues"])
+    assert elapsed < 10.0, f"20x20 took {elapsed:.2f}s, expected < 10s"
+
+
+def test_solve_picross_50x50():
+    """50x50 のピクロスが30秒以内に解けることを確認"""
+    fixture_path = FIXTURES_DIR / "puzzle_50x50.json"
+    if not fixture_path.exists():
+        if os.environ.get("REQUIRE_FIXTURES"):
+            pytest.fail("fixture required but not found: puzzle_50x50.json")
+        pytest.skip("fixture not found: puzzle_50x50.json")
+    data = load_fixture("puzzle_50x50.json")
+    start = time_mod.time()
+    result = solve_picross(data["row_clues"], data["col_clues"], timeout=30.0)
+    elapsed = time_mod.time() - start
+    assert result.status == "solved", f"status={result.status}, elapsed={elapsed:.2f}s"
+    assert check_solution(result.grid, data["row_clues"], data["col_clues"])
+    assert elapsed < 30.0, f"50x50 took {elapsed:.2f}s, expected < 30s"
