@@ -1,4 +1,4 @@
-from solver import generate_possible_lines
+from solver import generate_possible_lines, solve_line
 
 
 def test_generate_simple():
@@ -43,3 +43,46 @@ def test_generate_no_fit():
     """ヒント[3,3] ライン長5 → 収まらない → 空リスト"""
     results = generate_possible_lines([3, 3], 5)
     assert results == []
+
+
+# --- solve_line tests ---
+
+
+def test_solve_line_full():
+    """ヒント[5] ライン長5 → 全セル黒"""
+    result = solve_line([5], [-1, -1, -1, -1, -1])
+    assert result == [1, 1, 1, 1, 1]
+
+
+def test_solve_line_center_determined():
+    """ヒント[3] ライン長5 → 中央が確定"""
+    result = solve_line([3], [-1, -1, -1, -1, -1])
+    assert result[2] == 1  # 中央は必ず黒
+    assert result[0] == -1  # 端は未確定
+    assert result[4] == -1
+
+
+def test_solve_line_with_known():
+    """既知セルで候補が絞られる"""
+    result = solve_line([2], [1, 1, -1, -1, -1])
+    assert result == [1, 1, 0, 0, 0]
+
+
+def test_solve_line_contradiction():
+    """矛盾する場合はNoneを返す"""
+    result = solve_line([5], [0, -1, -1, -1, -1])
+    assert result is None
+
+
+def test_solve_line_empty():
+    """ヒント[0] → 全セル白"""
+    result = solve_line([0], [-1, -1, -1, -1, -1])
+    assert result == [0, 0, 0, 0, 0]
+
+
+def test_solve_line_large():
+    """50セルのラインでも高速に動作する"""
+    known = [-1] * 50
+    result = solve_line([15, 15, 15], known)
+    assert result is not None
+    assert any(c != -1 for c in result)
