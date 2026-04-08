@@ -1,3 +1,108 @@
+import time
+from dataclasses import dataclass
+
+
+@dataclass
+class SolveResult:
+    status: str  # "solved" | "unsat" | "timeout"
+    grid: list[list[int]] | None
+
+
+def solve_picross(
+    row_clues: list[list[int]],
+    col_clues: list[list[int]],
+    timeout: float = 30.0,
+    time_fn=None,
+) -> SolveResult:
+    """ピクロスを解く。time_fn はテスト用の時刻関数注入。"""
+    if time_fn is None:
+        time_fn = time.time
+    rows = len(row_clues)
+    cols = len(col_clues)
+    start_time = time_fn()
+
+    grid = [[-1] * cols for _ in range(rows)]
+
+    def is_timeout() -> bool:
+        return time_fn() - start_time > timeout
+
+    def propagate(dirty_rows=None, dirty_cols=None) -> bool:
+        """dirty queue ベースの制約伝播。矛盾があればFalse。"""
+        if dirty_rows is None:
+            dirty_rows = set(range(rows))
+        if dirty_cols is None:
+            dirty_cols = set(range(cols))
+
+        while dirty_rows or dirty_cols:
+            if is_timeout():
+                return False
+
+            while dirty_rows:
+                r = dirty_rows.pop()
+                result = solve_line(row_clues[r], grid[r])
+                if result is None:
+                    return False
+                for c in range(cols):
+                    if result[c] != grid[r][c]:
+                        grid[r][c] = result[c]
+                        dirty_cols.add(c)
+
+            while dirty_cols:
+                c = dirty_cols.pop()
+                col = [grid[r][c] for r in range(rows)]
+                result = solve_line(col_clues[c], col)
+                if result is None:
+                    return False
+                for r in range(rows):
+                    if result[r] != col[r]:
+                        grid[r][c] = result[r]
+                        dirty_rows.add(r)
+
+        return True
+
+    if is_timeout():
+        return SolveResult(status="timeout", grid=None)
+
+    if not propagate():
+        if is_timeout():
+            return SolveResult(status="timeout", grid=None)
+        return SolveResult(status="unsat", grid=None)
+
+    def find_unknown():
+        for r in range(rows):
+            for c in range(cols):
+                if grid[r][c] == -1:
+                    return (r, c)
+        return None
+
+    if find_unknown() is None:
+        return SolveResult(status="solved", grid=grid)
+
+    # バックトラッキング（変更セルの行・列のみ dirty に）
+    def backtrack() -> bool:
+        if is_timeout():
+            return False
+        pos = find_unknown()
+        if pos is None:
+            return True
+        r, c = pos
+        for value in [1, 0]:
+            saved = [row[:] for row in grid]
+            grid[r][c] = value
+            if propagate(dirty_rows={r}, dirty_cols={c}) and backtrack():
+                return True
+            for i in range(rows):
+                grid[i] = saved[i]
+        return False
+
+    if backtrack():
+        return SolveResult(status="solved", grid=grid)
+
+    if is_timeout():
+        return SolveResult(status="timeout", grid=None)
+    return SolveResult(status="unsat", grid=None)
+
+
 def generate_possible_lines(clues: list[int], length: int) -> list[list[int]]:
     """ヒントとライン長から、可能な全パターンを生成する。"""
     if clues == [0]:

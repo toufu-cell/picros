@@ -1,4 +1,5 @@
-from solver import generate_possible_lines, solve_line
+from solver import generate_possible_lines, solve_line, solve_picross
+from tests.helpers import check_solution
 
 
 def test_generate_simple():
@@ -86,3 +87,56 @@ def test_solve_line_large():
     result = solve_line([15, 15, 15], known)
     assert result is not None
     assert any(c != -1 for c in result)
+
+
+# --- solve_picross tests ---
+
+
+def test_solve_picross_4x5():
+    """4x5 の簡単なピクロスを解く"""
+    row_clues = [[1, 1], [5], [3], [1]]
+    col_clues = [[1], [3], [3], [3], [1]]
+    result = solve_picross(row_clues, col_clues)
+    assert result is not None
+    assert result.status == "solved"
+    assert check_solution(result.grid, row_clues, col_clues)
+
+
+def test_solve_picross_5x5():
+    """5x5 のピクロスを解く"""
+    # 期待解:
+    #   1 1 0 1 1   → [2,2]
+    #   1 0 0 0 1   → [1,1]
+    #   1 0 0 0 1   → [1,1]
+    #   1 0 0 0 1   → [1,1]
+    #   1 1 0 1 1   → [2,2]
+    # 列: [5],[2,2],[0],[2,2],[5]
+    row_clues = [[2, 2], [1, 1], [1, 1], [1, 1], [2, 2]]
+    col_clues = [[5], [1, 1], [0], [1, 1], [5]]
+    result = solve_picross(row_clues, col_clues)
+    assert result is not None
+    assert result.status == "solved"
+    assert check_solution(result.grid, row_clues, col_clues)
+
+
+def test_solve_picross_unsat():
+    """矛盾するヒントはunsatを返す"""
+    row_clues = [[5], [0], [0], [0], [0]]
+    col_clues = [[0], [0], [0], [0], [0]]
+    result = solve_picross(row_clues, col_clues)
+    assert result is not None
+    assert result.status == "unsat"
+
+
+def test_solve_picross_timeout():
+    """タイムアウトした場合はtimeoutを返す（fake timer使用）"""
+    row_clues = [[2, 2], [1, 1], [1, 1], [1, 1], [2, 2]]
+    col_clues = [[5], [2, 2], [0], [2, 2], [5]]
+    call_count = 0
+    def fake_time():
+        nonlocal call_count
+        call_count += 1
+        return call_count * 100.0
+    result = solve_picross(row_clues, col_clues, timeout=1.0, time_fn=fake_time)
+    assert result is not None
+    assert result.status == "timeout"
