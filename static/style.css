@@ -1,0 +1,76 @@
+body {
+    font-family: sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+}
+
+#size-input {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+#size-input input {
+    width: 60px;
+    margin: 0 10px;
+}
+
+.hint-row {
+    margin: 4px 0;
+}
+
+.hint-row label {
+    display: inline-block;
+    width: 60px;
+    text-align: right;
+}
+
+.hint-row input {
+    width: 300px;
+    padding: 4px;
+}
+
+#solve-btn {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 40px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#status {
+    text-align: center;
+    margin: 10px 0;
+    font-weight: bold;
+}
+
+.picross-grid {
+    border-collapse: collapse;
+    margin: 20px auto;
+}
+
+.picross-grid td {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #ccc;
+}
+
+.picross-grid td.filled {
+    background-color: #222;
+}
+
+.picross-grid td.empty {
+    background-color: #fff;
+}
+
+.picross-grid td.thick-left {
+    border-left: 2px solid #333;
+}
+
+.picross-grid td.thick-top {
+    border-top: 2px solid #333;
+}
